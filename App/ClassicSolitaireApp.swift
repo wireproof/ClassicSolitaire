@@ -472,6 +472,51 @@ struct VictoryView: View {
     }
 }
 
+#if os(iOS)
+private struct AppIconOptions: View {
+    @State private var current = UIApplication.shared.alternateIconName
+    @State private var busy = false
+    @State private var failure: String?
+
+    var body: some View {
+        Section("App icon") {
+            choice("WireSOL (default)", name: nil, preview: "AppIcon120")
+            choice("Original Solitaire", name: "Classic", preview: "ClassicIcon120")
+            if !UIApplication.shared.supportsAlternateIcons {
+                Text("Icon changes are unavailable on this device.").font(.footnote)
+            }
+            if let failure { Text(failure).font(.footnote).foregroundStyle(.red) }
+        }
+    }
+
+    private func choice(_ title: String, name: String?, preview: String) -> some View {
+        Button {
+            guard !busy, current != name else { return }
+            busy = true
+            failure = nil
+            Task { @MainActor in
+                defer { busy = false }
+                do {
+                    try await UIApplication.shared.setAlternateIconName(name)
+                    current = UIApplication.shared.alternateIconName
+                } catch { failure = error.localizedDescription }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(preview).renderingMode(.original).resizable()
+                    .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                Text(title).foregroundStyle(.primary)
+                Spacer()
+                if current == name { Image(systemName: "checkmark").accessibilityHidden(true) }
+            }.contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(current == name ? .isSelected : [])
+        .disabled(busy || !UIApplication.shared.supportsAlternateIcons)
+    }
+}
+#endif
+
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("vistaAppearance") private var vista = false
@@ -508,6 +553,9 @@ struct SettingsView: View {
                         NavigationLink("Choose card back") { cardBacks }
                     }
                 }
+                #if os(iOS)
+                AppIconOptions()
+                #endif
                 Section("Game") {
                     Picker("Draw", selection: $drawCount) { Text("Draw 1").tag(1); Text("Draw 3").tag(3) }
                         .onChange(of: drawCount) { setDraw($0) }

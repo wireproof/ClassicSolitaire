@@ -1,8 +1,7 @@
 .DS_Store
-.build/
-build/
-releases/
-research/
-/screenshots/
-*.mobileprovision
+._*
+*.xcuserstate
+xcuserdata/
+DerivedData/
 *.ipa
+.build/
